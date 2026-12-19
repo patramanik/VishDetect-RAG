@@ -1,4 +1,4 @@
-"""Central configuration for the VishDetect Agentic AI + RAG system."""
+"""Central configuration for VishDetect-RAG: An Agentic Retrieval-Augmented Framework for Real-Time Voice Phishing Detection."""
 
 from dataclasses import dataclass, field
 from pathlib import Path

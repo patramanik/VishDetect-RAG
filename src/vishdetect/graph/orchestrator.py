@@ -1,4 +1,4 @@
-"""LangGraph StateGraph wiring Fast Classifier, ChromaDB RAG, and Reasoning Agent."""
+"""LangGraph StateGraph for VishDetect-RAG: An Agentic Retrieval-Augmented Framework for Real-Time Voice Phishing Detection."""
 
 from __future__ import annotations
 

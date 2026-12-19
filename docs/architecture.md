@@ -1,6 +1,6 @@
 # System Architecture
 
-This project implements an **Agentic AI + RAG Voice Phishing (Vishing) Detection System** inspired by the **VishDetect** paper (*Patra et al.*), extended for real-time streaming audio, zero-day scam adaptation, and grounded Explainable AI (XAI).
+**VishDetect-RAG: An Agentic Retrieval-Augmented Framework for Real-Time Voice Phishing Detection** extends the **VishDetect** paper (*Patra et al.*) for real-time streaming audio, zero-day scam adaptation, and grounded Explainable AI (XAI).
 
 ## High-Level Pipeline
 

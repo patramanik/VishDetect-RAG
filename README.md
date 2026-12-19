@@ -1,4 +1,4 @@
-# VishDetect-RAG: Agentic AI + RAG Voice Phishing Detection
+# VishDetect-RAG: An Agentic Retrieval-Augmented Framework for Real-Time Voice Phishing Detection
 
 An agentic, Retrieval-Augmented Generation (RAG) Voice Phishing (Vishing) detection framework inspired by the **VishDetect** paper (*Patra et al.*). Built for low-latency CPU and edge environments, it combines a **DistilBERT + ALBERT** lightweight transformer ensemble with **ChromaDB** semantic retrieval and **LangGraph** conditional orchestration.
 

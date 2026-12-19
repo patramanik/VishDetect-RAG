@@ -3,93 +3,98 @@
 
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
+\graphicspath{{models/}{../models/}{./}}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{float}
 \usepackage{hyperref}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds}
+\emergencystretch 3em
 
 \begin{document}
 
-\title{VishDetect-RAG: An Updated Agentic AI and Retrieval-Augmented Framework for Real-Time Voice Phishing Detection}
+\title{VishDetect-RAG: An Agentic Retrieval-Augmented Framework for Real-Time Voice Phishing Detection}
 \titlerunning{VishDetect-RAG: Agentic AI and RAG for Vishing Detection}
 
 \author{Chanchal Patra\inst{1} \and
 Manik Patra\inst{1} \and
-Sadananda Benerjee\inst{2} \and
-Debasis Giri\inst{1} \and
-Tanmoy Maitra\inst{3}}
+Rajdeep Pal \inst{1} \and
+Debasis Giri\inst{1}}
 \authorrunning{Patra et al.}
 
-\institute{Maulana Abul Kalam Azad University of Technology (MAKAUT), Haringhata, Nadia - 741249, West Bengal, India \and
-Indian Institute Technology BHU, India \and
-School of Computer Engineering, KIIT Deemed to be University, Odisha, Bhubaneswar 751024, India}
+\institute{Maulana Abul Kalam Azad University of Technology (MAKAUT), Haringhata, Nadia - 741249, West Bengal, India\\ \email{chanchalpatra89@gmail.com}
+}
+
+
 
 \maketitle
 
 \begin{abstract}
-Voice phishing (vishing) poses a severe security risk over telecommunication and VoIP channels, where adversaries use caller-ID spoofing, social engineering, and synthetic speech to extract sensitive information. Conventional rule-based filters and standalone classifiers struggle to adapt to zero-day scam scripts and lack explainable outputs. To address these limitations, we propose \textbf{VishDetect-RAG}, an updated agentic AI and Retrieval-Augmented Generation (RAG) framework for real-time vishing detection in resource-constrained environments. The framework integrates streaming speech-to-text transcription (\texttt{faster-whisper}), a weighted two-model lightweight transformer ensemble (\textbf{DistilBERT} and \textbf{ALBERT}), and a persistent \textbf{ChromaDB} vector store indexed with \texttt{all-MiniLM-L6-v2} embeddings. A conditional \textbf{LangGraph} orchestrator routes benign calls through a low-latency fast path while escalating suspicious calls to a \textbf{LangChain Core} reasoning agent for policy-grounded Explainable AI (XAI) alerts. Evaluated on an 80/20 stratified split of the 800-sample Kaggle \textit{Scam and Non-Scam Call Conversation Dataset}, DistilBERT achieved 100.00\% accuracy with an F1-score of 1.0000 and ALBERT achieved 98.12\% accuracy with an F1-score of 0.9816 on the 160 held-out test calls. End-to-end verification confirms reliable separation of vishing calls (\texttt{BLOCK\_CALL}) from legitimate calls (\texttt{MONITOR}) with grounded rationales.
+Vishing represents a dangerous threat in the form of voice phishing over telecommunication and VoIP channels, where attackers can use caller-ID spoofing, social engineering, and generated speech to obtain confidential information. Traditional filters and stand-alone classifiers cannot cope with novel scam scripts and cannot provide XAI outputs. To solve these issues, VishDetect-RAG proposes an improved agentic AI and RAG architecture for vishing call detection in resource-constrained settings. This framework consists of real-time transcription of incoming speech (faster-whisper), a weighted ensemble of two lightweight transformers (DistilBERT and ALBERT), and a persistence layer based on ChromaDB vector storage with embeddings generated using all-MiniLM-L6-v2. The LangGraph orchestrator determines if the call is benign to go to the fast path and if suspicious escalates it to the LangChain Core for Explainable AI (XAI) warnings based on policy compliance. Experimental results on an 80/20 stratified split of our 3,668-sample clean multi-source dataset (Kaggle scam calls, \texttt{BothBosu/scam-dialogue}, and \texttt{ucirvine/sms\_spam}) show that DistilBERT obtained 98.64\% accuracy (F1 = 0.9863, precision = 0.9890, recall = 0.9837) and ALBERT obtained 98.64\% accuracy (F1 = 0.9864, precision = 0.9864, recall = 0.9864) on 734 test samples. End-to-end evaluation proves proper separation of vishing calls (BLOCK\_CALL) from legitimate calls (MONITOR) with grounded explanations.
 
-\keywords{Vishing \and AI-Driven Security \and Agentic AI \and Retrieval-Augmented Generation \and Lightweight Transformers \and Explainable AI \and Cybersecurity}
+\keywords{Vishing  \and Agentic AI \and Retrieval-Augmented Generation \and Lightweight Transformers \and Explainable AI}
 \end{abstract}
 
 \section{Introduction}
-Phishing remains a pervasive cybercrime affecting individuals and organizations globally. While email and SMS phishing have received extensive research attention, voice phishing (vishing) has emerged as a particularly deceptive threat over telecommunication and VoIP networks. Attackers combine caller-ID spoofing, automated dialers, and AI-generated voices to establish trust and solicit one-time passwords (OTPs), banking credentials, and financial transfers.
+Phishing continues to be a widespread form of cybercrime that is targeting both individuals and organizations worldwide. Although a significant amount of literature has been published on email and SMS phishing, vishing attacks through telecommunication and VoIP networks have become increasingly sophisticated in terms of their ability to trick users into providing one-time passwords (OTPs), banking credentials, and performing monetary transfers.
 
-Conventional defenses—including blacklists, rule-based filters, and basic voice biometrics—are ineffective against zero-day attack scripts and adversarial voice synthesis. Although transformer-based natural language processing (NLP) models achieve strong semantic understanding, large architectures such as BERT and GPT impose prohibitive computational overhead for mobile devices and call centers. Prior work on lightweight transformers, notably \textit{VishDetect}, demonstrated that compact models such as DistilBERT and ALBERT preserve high accuracy at reduced cost. However, single-pass static classifiers remain limited in two respects: (i) they require retraining to recognize newly emerging zero-day scam narratives, and (ii) they provide no policy-grounded explanations to justify call-blocking decisions.
+Traditional approaches like blacklisting, rule-based filters, and voice biometrics are helpless in the face of zero-day attack scripts and adversarial voice synthesis. Transformer-based natural language processing (NLP) models demonstrate great capabilities when it comes to semantic comprehension; however, the use of BERT and GPT-style models that have enormous size requirements puts excessive load on mobile devices and call center infrastructure. Previous efforts in lightweight transformer models, exemplified by \textit{VishDetect}, showed that models like DistilBERT and ALBERT were still accurate but more resource-efficient. Yet, a single-pass static classifier was limited by the following two constraints: (i) it had to be re-trained in order to detect novel zero-day scam narratives; (ii) it could not produce policy-grounded justifications for blocking the call.
 
-To overcome these limitations, we present \textbf{VishDetect-RAG}, an updated agentic AI and RAG-enabled vishing detection framework. By pairing a weighted DistilBERT and ALBERT ensemble with ChromaDB semantic retrieval and LangGraph conditional orchestration, the system delivers low-latency screening on benign calls and evidence-backed reasoning on suspicious interactions.
+Therefore, we propose VishDetect-RAG, a revised agentic AI and RAG-powered vishing detection model. Through combining a weighted DistilBERT and ALBERT classifier, ChromaDB semantic search engine, and LangGraph conditional orchestrator, the system can provide efficient screening of legitimate calls and reasoned rationale for scammy interactions.
 
 \subsection{Contribution}
-The primary contributions of this work are as follows:
+The main contributions of this research are as follows:
 \begin{enumerate}
-    \item We design a conditional agentic workflow using \texttt{LangGraph} and \texttt{LangChain Core} that integrates streaming speech-to-text (\texttt{faster-whisper}), lightweight transformer classification, and policy-grounded Explainable AI (XAI).
-    \item We implement a weighted two-model ensemble combining fine-tuned \textbf{DistilBERT} (65\% weight) and \textbf{ALBERT} (35\% weight) coupled with a persistent \textbf{ChromaDB} vector store (\texttt{all-MiniLM-L6-v2}) for CPU-efficient inference and zero-day scam adaptation.
-    \item We evaluate the models and end-to-end pipeline on the 800-sample Kaggle \textit{Scam and Non-Scam Call Conversation Dataset}, demonstrating high detection accuracy, clean risk separation, and grounded call-blocking behavior.
+
+ \item We create a conditional agent-based workflow in LangGraph and LangChain Core including streaming speech-to-text (faster-whisper), light-weight transformer classification, and policy-based Explainable AI (XAI).
+\item We create a weighted two-model ensemble including fine-tuned Distil-BERT (65\%) and ALBERT (35\%), alongside a persistent ChromaDB vector database (all-MiniLM-L6-v2), for fast inference and zero-day scamming protection.
+\item We evaluate our models and workflow pipeline on a cleaned and balanced corpus of 3,668 samples from multiple sources (Kaggle call records, \texttt{BothBosu/\allowbreak scam-dialogue}, \texttt{ucirvine/\allowbreak sms\_spam}) showing high detection
+accuracy, clear risk separation, and grounded call blocking behavior.
 \end{enumerate}
 
 \subsection{Paper Organization}
-Section~\ref{sec:lit} reviews prior research on vishing attacks and defenses. Section~\ref{sec:models} describes the lightweight transformer and embedding models. Section~\ref{sec:dataset} details the dataset and split. Section~\ref{sec:method} presents the system architecture and training methodology, followed by experimental results in Section~\ref{sec:results} and conclusions in Section~\ref{sec:conclusion}.
+Related work is discussed in Section~\ref{sec:lit}. Lightweight transformers and embeddings are described in Section~\ref{sec:models}. The dataset and its split are presented in Section~\ref{sec:dataset}. The methodology for the proposed approach is outlined in Section~\ref{sec:method}, while experimental results are presented in Section~\ref{sec:results}.
 
 \section{Literature Review}
 \label{sec:lit}
-Kim et al.~\cite{kim2022hearmeout} examined 1,017 voice phishing applications and identified dangerous behaviors including screen overlay, call redirection, and synthetic call voices, proposing \textit{HearMeOut}, an Android-based service for real-time vishing mitigation with low latency. Yal\c{c}{\i}n and Lale~\cite{yalcin2025types} analyzed speech-based attacks including voice command manipulation, vishing, ultrasonic, and acoustic attacks, emphasizing low user awareness and the need for effective mitigation. Li et al.~\cite{li2025talking} investigated the ability of LLMs to generate adversarial vishing transcripts that evade ML-based detectors while preserving deceptive intent, showing that GPT-4o reduced classifier accuracy by up to 30.96\% via semantic obfuscation on Korean vishing data.
+Kim et al.~\cite{kim2022hearmeout} have considered 1,017 voice phishing applications and found the dangerous actions like screen overlay, call redirection, and artificial voice calls, proposing HearMeOut – an Android-based platform for instant vishing mitigation with minimal latency. Yal\c{c}{\i}n and Lale~\cite{yalcin2025types} have reviewed speech attacks like the voice command manipulation, vishing, ultrasonic, and acoustic attacks, mentioning the low awareness of users and the necessity of effective mitigation. Li et al.~\cite{li2025talking} have considered the capabilities of LLMs to create adversarial vishing transcripts, which evade ML-based detectors but retain deceptive nature; GPT-4o decreased the accuracy of classifiers by up to 30.96\% through the semantic obfuscation of Korean vishing data.
 
-Choi et al.~\cite{choi2017voice} studied voice phishing using crime script analysis across case files and detective interviews, identifying systematic stages such as preparation, mass phoning, and money withdrawal. Wang et al.~\cite{wang2008voice} examined VoIP voice pharming attacks, their impact, and detection challenges, recommending stronger security protocols. To address synthetic speech, Kang et al.~\cite{kang2022deepdetection} developed \textit{DeepDetection}, a privacy-enhanced two-step verification system combining sender authentication and deepfake voice detection without server-side voice storage.
+Choi et al.~\cite{choi2017voice} have investigated voice phishing from the perspective of crime script analysis based on case files and interviews of detectives and found the systematic actions like preparation, mass phoning, and money withdrawal. Wang et al.~\cite{wang2008voice} have considered VoIP voice pharming attacks, their consequences, and the problems in detection, suggesting the necessity of strong security protocols. To counter synthetic speech, Kang et al.~\cite{kang2022deepdetection}  have created DeepDetection – privacy-preserving two-stage authentication process based on sender authentication and deepfake speech detection without server-side storage of voices. 
 
-Human susceptibility and persuasion tactics have also been widely studied. Ray et al.~\cite{ray2023exploring} evaluated 140 participants and found that native language accents strongly influence willingness to disclose financial information during AI-generated vishing prompts. Jones et al.~\cite{jones2021social} analyzed persuasion principles in vishing, finding that authority, social proof, diversion, liking, similarity, and deceit were most frequently exploited. Ashfaq et al.~\cite{ashfaq2023defending} reviewed attacker exploitation of human weaknesses alongside policy, authentication, and educational countermeasures. Yeboah-Boateng and Amanor~\cite{yeboah2014phishing} assessed mobile phishing, smishing, and vishing vulnerabilities across user behaviors and platforms, while Armstrong et al.~\cite{armstrong2023perceptions} demonstrated that caller trust drops sharply when vishers make highly sensitive demands.
+Whereas previous researches on detecting phishing attacks by utilizing transformers have found out that applying transformer architecture for performing vector similarity search and LLMs on header characteristics is effective, Patra et al.~\cite{patra2025phishing,patra2026phishing} proved the effectiveness of using transformer for vector similarity search and analysis of header characteristics with the help of LLMs. In particular, it was shown that a vector similarity search framework based on transformers captures subtle semantic patterns within phishing messages without applying brittle keyword rules.
 
-Recent work has focused on AI-automated attacks and LLM/NLP defenses. Figueiredo et al.~\cite{figueiredo2024feasibility,figueiredo2025viking} introduced \textit{ViKing}, an LLM-driven system automating phone-based social engineering, showing high deception rates across 240 participants despite prior warnings. Toapanta et al.~\cite{toapanta2024ai} similarly demonstrated convincing AI-driven voice replication using ChatGPT and voice synthesis tools. On the defensive front, Phang et al.~\cite{phang2024vishguard} proposed \textit{VishGuard}, an NLP and ML framework for real-time vishing and smishing prevention. Naidu~\cite{naidu2022voice} presented an Android deep-learning system for real-time telecom fraud detection, and Patra et al.~\cite{patra2025rst} evaluated linguistic features using Rhetorical Structure Theory with ensemble models. Cimino and Deufemia~\cite{cimino2025towards} leveraged LLMs for real-time user guidance during calls, while Ampel et al.~\cite{ampel2025vishgpt} introduced \textit{VishGPT} using synthetic pre-training and reinforcement learning. Building upon the lightweight transformer foundation of \textit{VishDetect}, our work introduces a two-model ensemble, ChromaDB RAG, and LangGraph agentic routing for zero-day adaptability and grounded explainability.
+The issue of human vulnerability and persuasion techniques was researched in the other articles as well. The study by Ray et al.~\cite{ray2023exploring} tested 140 individuals and determined that accents of native languages have a significant effect on participants' willingness to share personal financial data when prompted by AI-based vishing messages. Jones et al.~\cite{jones2021social} examined vishing techniques from the perspective of persuasive factors used and determined that authority, social proof, diversion, liking, similarity, and deceit were employed in vishing the most often. Ashfaq et al.~\cite{ashfaq2023defending} considered how attackers use human vulnerabilities alongside policies, authentication, and educational measures. Yeboah-Boateng and Amanor~\cite{yeboah2014phishing} examined mobile phishing, smishing, and vishing attack vectors from the perspective of user behaviors and different platforms, and Armstrong et al.~\cite{armstrong2023perceptions} proved that caller's trust level decreases rapidly when demands become extremely sensitive.
+
+The present research focuses on the automated attacks using AI and the defense mechanisms relying on LLMs and NLP. Figueiredo et al. ~\cite{figueiredo2024feasibility,figueiredo2025viking} developed ViKing, an automated system using LLMs for conducting phone-based social engineering attacks with extremely high levels of deception among 240 participants despite the warning provided before the experiment. The same research was conducted by Toapanta et al.~\cite{toapanta2024ai}, who provided convincing results of AI voice replication using ChatGPT and voice synthesis technologies. Concerning the defense mechanisms, Phang et al.~\cite{phang2024vishguard} developed VishGuard, an NLP and ML based framework for preventing vishing and smishing in real time. Naidu~\cite{naidu2022voice} proposed an Android-based deep-learning solution for real-time telecom fraud detection, and Patra et al.~\cite{patra2025rst} explored linguistic features using Rhetorical Structure Theory and model ensembles. Cimino and Deufemia~\cite{cimino2025towards} applied LLMs in real-time user instructions during calls, and Ampel et al.~\cite{ampel2025vishgpt} introduced VishGPT using synthetic pre-training and reinforcement learning. In continuation of the lightweight transformer approach of VishDetect, we propose the following methods: two-model ensemble, ChromaDB RAG, LangGraph agentic routing.
 
 \section{Lightweight Transformer Models and RAG}
-\label{sec:models}
-To satisfy real-time CPU constraints while maintaining high detection accuracy, VishDetect-RAG employs compact distilled transformer architectures alongside lightweight semantic retrieval:
+\label{sec:models}In order to meet real-time requirements with a high level of accuracy, VishDetect-RAG relies on small-sized transformer models and lightweight semantic search as follows::
 
-\begin{itemize}
-    \item \textbf{DistilBERT} (\texttt{distilbert-base-uncased}) is a compact version of BERT developed by Hugging Face~\cite{sanh2019distilbert} with approximately 66 million parameters, using knowledge distillation to retain 97\% of BERT's language understanding capability at substantially lower inference cost.
-    \item \textbf{ALBERT} (\texttt{albert-base-v2}) reduces model size to approximately 12 million parameters via factorized embedding parameterization and cross-layer parameter sharing~\cite{lan2019albert}, serving as a complementary second classifier in our ensemble.
-    \item \textbf{TinyBERT \& MobileBERT}~\cite{jiao2019tinybert,sun2020mobilebert} represent additional task-specific distillation and thin-deep bottleneck architectures suited for mobile and edge deployment.
-    \item \textbf{MiniLM} (\texttt{all-MiniLM-L6-v2}) applies deep self-attention distillation~\cite{wang2020minilm} with approximately 22 million parameters (around 90 MB) to generate 384-dimensional sentence embeddings for fast local cosine similarity search in \textbf{ChromaDB}.
-\end{itemize}
+\begin{enumerate}
+    \item \textbf{DistilBERT} (\texttt{distilbert-base-uncased}) is a more compact model which is derived from the BERT model~\cite{sanh2019distilbert} proposed by Hugging Face, has about 66 million parameters and uses knowledge distillation technique to retain 97\% of language comprehension abilities of BERT with much smaller cost of computation.
+    \item \textbf{ALBERT} (\texttt{albert-base-v2}) model uses factorized embedding parametrization and cross-layer parameter sharing approach to cut down the number of parameters to about 12 million~\cite{lan2019albert} and serve as the secondary classifier of the model ensemble.
+    \item \textbf{MiniLM} (\texttt{all-MiniLM-L6-v2}) uses the deep self-attention distillation approach~\cite{wang2020minilm} consisting of about 22 million parameters (90 MB) in order to generate 384-dimensional embeddings of the sentences for ChromaDB search.
+\end{enumerate}
 
 \section{Dataset Description}
 \label{sec:dataset}
-We evaluate our framework on the publicly available Kaggle \textit{Scam and Non-Scam Call Conversation Dataset}, normalized into \texttt{data/kaggle\_vishing.jsonl}. As summarized in Table~\ref{tab:dataset}, the corpus comprises 800 balanced call transcripts: 400 \texttt{vishing} samples (\texttt{English\_Scam.txt}) covering bank/OTP fraud, tax threats, technical-support scams, and emergency wire requests, and 400 \texttt{genuine} samples (\texttt{English\_NonScam.txt}) covering routine medical, utility, retail, and banking notifications. We apply a stratified 80/20 split (\texttt{seed=42}), yielding 640 training samples and 160 held-out test samples. The 640 training samples are also indexed into ChromaDB alongside three ground-truth anti-fraud institution policies.
+Our model is tested on a cleaned and balanced 3,668-sample multi-source corpus (\texttt{dataset/combined\_vishing.jsonl}) generated from the combination of three open-source datasets: the Kaggle \textit{Scam and Non-Scam Call Conversation Dataset} (794 samples after being cleaned), Hugging Face \texttt{BothBosu/scam-dialogue} (1,598 multi-turn scam phone and non-scam dialogues), and Hugging Face \texttt{ucirvine/sms\_spam} (1,276 scam and non-scam messages after removing duplicates). After normalizing the whitespaces, filtering the minimum length, exact deduplication, and class balance to a 50/50 ratio, the corpus contains 1,834 \texttt{vishing} and 1,834 \texttt{genuine} samples. According to Table~\ref{tab:dataset}, an 80/20 split (\texttt{seed=42}) generates 2,934 training samples (\texttt{train.jsonl}) and 734 holdout test samples (\texttt{test.jsonl}), while the training data is also indexed in ChromaDB with three anti-fraud institution policies.
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
-\caption{Statistics of the Normalized Kaggle Vishing Dataset.}
+\caption{Statistics of the Cleaned and Balanced Multi-Source Dataset.}
+\renewcommand{\arraystretch}{1.5}
 \label{tab:dataset}
-\begin{tabular}{|l|c|c|c|}
+\begin{tabular}{|l|c|c|}
 \hline
-\textbf{Label} & \textbf{Source File} & \textbf{Total Samples} & \textbf{Train / Test (80/20)} \\
+\textbf{Label} & \textbf{Total Samples} & \textbf{Train / Test (80/20)} \\
 \hline
-Vishing (\texttt{vishing}) & \texttt{English\_Scam.txt} & 400 & 320 / 80 \\
+Vishing (\texttt{vishing}) & 1,834 & 1,467 / 367 \\
 \hline
-Genuine (\texttt{genuine}) & \texttt{English\_NonScam.txt} & 400 & 320 / 80 \\
+Genuine (\texttt{genuine}) & 1,834 & 1,467 / 367 \\
 \hline
-\textbf{Total Dataset} & -- & \textbf{800} & \textbf{640 / 160} \\
+\textbf{Total Dataset} & \textbf{3,668} & \textbf{2,934 / 734} \\
 \hline
 \end{tabular}
 \end{table}
@@ -100,7 +105,7 @@ Genuine (\texttt{genuine}) & \texttt{English\_NonScam.txt} & 400 & 320 / 80 \\
 \subsection{System Design}
 Fig.~\ref{fig:arch} illustrates the overall agentic architecture of VishDetect-RAG, coordinated within a conditional \texttt{LangGraph} state machine (\texttt{StateGraph}):
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
     node distance=0.85cm and 0.9cm,
@@ -134,67 +139,92 @@ Fig.~\ref{fig:arch} illustrates the overall agentic architecture of VishDetect-R
 
 The workflow operates through four sequential and conditional stages:
 \begin{enumerate}
-    \item \textbf{Streaming Speech-to-Text (\texttt{StreamingSTTAgent}):} Incoming call audio (from a live stream or recorded WAV file) is filtered through Silero Voice Activity Detection (VAD) to remove silence and background pauses, then transcribed incrementally into text segments using \texttt{faster-whisper} (\texttt{tiny.en}, INT8 CPU quantization).
-    \item \textbf{Two-Model Fast Classification (\texttt{FastClassifierAgent}):} Each transcript window is evaluated in parallel by two fine-tuned lightweight transformers—DistilBERT (weighted at 65\%) and ALBERT (weighted at 35\%). Combining both predictions yields a single normalized vishing risk score between 0 and 1, reducing single-model bias while preserving fast CPU inference.
-    \item \textbf{Conditional Escalation and RAG Retrieval:} To avoid unnecessary latency on routine calls, the \texttt{LangGraph} router inspects the initial risk score. Calls scoring at or below 0.35 take the \textit{Fast Path} directly to \texttt{decide\_action} and are cleared as \texttt{MONITOR}. Calls scoring above 0.35 escalate to the persistent \textbf{ChromaDB} vector store, which retrieves the top three semantically closest historical call transcripts from \texttt{vishing\_patterns} and relevant anti-fraud guidelines from \texttt{institution\_policies} using \texttt{all-MiniLM-L6-v2} embeddings.
-    \item \textbf{Grounded Reasoning and Action (\texttt{RAGReasoningAgent}):} Built with \texttt{langchain-core}, the reasoning agent cross-checks the fast classifier's assessment against the retrieved scam precedents and official institution policies. When strong similarity to a confirmed scam pattern is found, the risk score is elevated accordingly and paired with a human-readable Explainable AI (XAI) rationale citing the matching precedent and violated policy. Finally, the decision node assigns a graduated response: \texttt{MONITOR} for benign calls, \texttt{WARN\_USER} for suspicious calls, or \texttt{BLOCK\_CALL} when high-confidence vishing is detected (risk of 0.80 or higher).
+  \item \textbf{Streaming Speech-to-Text (\texttt{StreamingSTTAgent}):}Audio stream (either live stream or WAV) is first stripped from silences and background pauses using Silero VAD algorithm and then transcribed to text chunks using faster-whisper (tiny.en, INT8 quantization).
+    \item \textbf{Two-Model Fast Classification (\texttt{FastClassifierAgent}):}Transcripts’ windows are then scored independently using two light-weight transformers: DistilBERT (65\% weight) and ALBERT (35\%) models, resulting in a single normalized vishing score from 0 to 1, reducing the bias associated with a single model while maintaining short CPU inference time.
+    \item \textbf{Conditional Escalation and RAG Retrieval:} In order to decrease the processing time of common calls and avoid the latency introduced by the following steps, LangGraph router first evaluates the score. In case the score is below or equal to 0.35, the call proceeds through the Fast Path, being sent directly to the decision step and classified as MONITOR. The rest of the calls are escalated to the persistent ChromaDB vector database, from which three most semantically similar historical calls and anti-fraud policies from institution\_policies are retrieved using all-MiniLM-L6-v2 embeddings.
+    \item \textbf{Grounded Reasoning and Action (\texttt{RAGReasoningAgent}):} The reasoning agent, created using langchain-core framework, compares the score to the retrieved precedents and policies. In case of high similarity to a confirmed vishing scheme, the risk score is increased correspondingly, and explainable AI rationale is generated in human-readable format with citation of the precedent and the violated policy. The \texttt{decide\_action} decision node is finally used to assign the action level depending on the score value: MONITOR (benign calls), \texttt{WARN\_USER} (suspicious calls) or \texttt{BLOCK\_CALL} (high probability of vishing, risk above 0.80).
 \end{enumerate}
 
 \subsection{Training and Testing}
-During the training phase, the 800-sample Kaggle dataset was partitioned using an 80/20 stratified split into 640 training transcripts and 160 held-out test transcripts. Each transcript was cleaned and tokenized up to a maximum sequence length of 128 tokens. Both \texttt{distilbert-base-uncased} and \texttt{albert-base-v2} were fine-tuned on CPU using Hugging Face \texttt{Trainer} for 2 epochs with a training batch size of 16 and an evaluation batch size of 32, and the resulting checkpoints were saved locally for ensemble inference. Simultaneously, the 640 training transcripts and three core anti-fraud policy rules were embedded and indexed into \textbf{ChromaDB} to support real-time RAG retrieval during end-to-end testing.
+The data was split 80/20 through stratification to form a training set of 2,934 transcripts (\texttt{train.jsonl}) and a test set of 734 transcripts (\texttt{test.jsonl}) during the training period. The transcripts were preprocessed and tokenized with a maximum sequence length of 256 tokens. Fine-tuning was performed on \texttt{distilbert-base-uncased} and \texttt{albert-base-v2} models using the Hugging Face \texttt{Trainer} on a Google Colab GPU for 4 epochs, having a batch size of 16 for training and 32 for evaluation, which was then followed by 3 epoch fine-tuning on the full dataset of 3,668 samples in order to form the deployment checkpoints. Additionally, the training transcripts and 3 key anti-fraud policies were vectorized and indexed in ChromaDB.
 
 \section{Result and Discussion}
 \label{sec:results}
 
 \subsection{Classifier Performance}
-Table~\ref{tab:models} presents the evaluation metrics on the 160 held-out Kaggle test samples. DistilBERT achieved 100.00\% accuracy, precision, recall, and F1-score (with an evaluation loss of 0.0044) in 431.4 seconds of CPU training. ALBERT achieved 98.12\% accuracy, 96.39\% precision, 100.00\% recall, and 98.16\% F1-score (with an evaluation loss of 0.0549) in 714.9 seconds. These results confirm that both models converge rapidly on CPU and provide complementary strengths within the ensemble.
+The evaluation metrics for the two models are shown in Table~\ref{tab:models}, where there were 734 testing examples in \texttt{test.jsonl}. DistilBERT managed to achieve 98.64\% accuracy, F1-Score of 0.9863, Precision of 98.90\%, and Recall of 98.37\% (training time 277.3 seconds) while ALBERT managed to obtain 98.64\% accuracy, F1-Score of 0.9864, Precision of 98.64\%, and Recall of 98.64\% (training time 588.0 seconds).
 
-\begin{table}[t]
+\begin{table}[H]
 \centering
-\caption{Comparative performance evaluation on 160 held-out Kaggle test samples.}
+\caption{Comparative performance evaluation on 734 held-out test samples.}
+\renewcommand{\arraystretch}{1.5}
 \label{tab:models}
 \begin{tabular}{|l|c|c|c|c|}
 \hline
 \textbf{Model} & \textbf{Accuracy} & \textbf{F1} & \textbf{Precision} & \textbf{Recall} \\
 \hline
-DistilBERT & 1.0000 & 1.0000 & 1.0000 & 1.0000 \\
+DistilBERT & 0.9864 & 0.9863 & 0.9890 & 0.9837 \\
 \hline
-ALBERT & 0.9812 & 0.9816 & 0.9639 & 1.0000 \\
+ALBERT & 0.9864 & 0.9864 & 0.9864 & 0.9864 \\
 \hline
 \end{tabular}
 \end{table}
 
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.88\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{distilbert_loss_curve.png}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.88\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{albert_loss_curve.png}
+\end{minipage}
+\caption{Training and Validation Loss vs.\ Epochs for DistilBERT (left) and ALBERT (right) on the 3,668-sample balanced corpus.}
+\label{fig:loss_curves}
+\end{figure}
+
 \subsection{End-to-End Agentic Ensemble Verification}
-Table~\ref{tab:pipeline} reports the end-to-end verification results of \texttt{scripts/demo.py} using the active \texttt{ensemble(distilbert+albert)} backend and ChromaDB RAG on six held-out test calls. All three genuine calls scored at or below 0.0049 and exited via the fast path (\texttt{MONITOR}). All three vishing calls scored 0.9944 or higher, matched historical vishing precedents in ChromaDB (with cosine similarities of 0.9748, 0.8478, and 0.8829), and triggered policy-grounded \texttt{BLOCK\_CALL} decisions.
+The outcomes of real-time end-to-end testing of the script / demo.py using the existing back-end model ensemble (distilbert+albert) and ChromaDB RAG against six test cases found in dataset/test.jsonl are summarized in Table 3 below. The three valid calls were assigned the score of 0.0002 and ended up with the MONITOR response. On the other hand, the vishing calls had the score of 0.9998, which is typical for the vishing calls in ChromaDB (cosine similarity of 1.0000, 0.9191, 1.0000).
 
 \begin{table}[H]
 \centering
-\caption{End-to-end LangGraph and ChromaDB verification results.}
+\scriptsize
+\caption{End-to-end LangGraph and ChromaDB live verification results.}
 \label{tab:pipeline}
-\begin{tabular}{|l|l|c|c|c|l|}
+
+\renewcommand{\arraystretch}{1.5} % Increase row height
+
+\begin{tabular}{|l|l|l|l|l|l|}
 \hline
 \textbf{Sample ID} & \textbf{Ground Truth} & \textbf{Fast Risk} & \textbf{Final Risk} & \textbf{Verdict} & \textbf{Action} \\
 \hline
-\texttt{kaggle\_vishing\_501} & \texttt{vishing} & 0.9945 & 0.9900 & \texttt{VISHING} & \texttt{BLOCK\_CALL} \\
+\texttt{hf\_dlg\_scam-dialogue\_all\_735} & \texttt{vishing} & 0.9998 & 0.9900 & \texttt{VISHING} & \texttt{BLOCK\_CALL} \\
 \hline
-\texttt{kaggle\_vishing\_190} & \texttt{vishing} & 0.9944 & 0.9900 & \texttt{VISHING} & \texttt{BLOCK\_CALL} \\
+\texttt{hf\_dlg\_scam-dialogue\_all\_648} & \texttt{vishing} & 0.9998 & 0.9900 & \texttt{VISHING} & \texttt{BLOCK\_CALL} \\
 \hline
-\texttt{kaggle\_vishing\_318} & \texttt{vishing} & 0.9953 & 0.9900 & \texttt{VISHING} & \texttt{BLOCK\_CALL} \\
+\texttt{hf\_dlg\_scam-dialogue\_all\_715} & \texttt{vishing} & 0.9998 & 0.9900 & \texttt{VISHING} & \texttt{BLOCK\_CALL} \\
 \hline
-\texttt{kaggle\_genuine\_426} & \texttt{genuine} & 0.0043 & 0.0043 & \texttt{GENUINE} & \texttt{MONITOR} \\
+\texttt{hf\_dlg\_scam-dialogue\_all\_844} & \texttt{genuine} & 0.0002 & 0.0002 & \texttt{GENUINE} & \texttt{MONITOR} \\
 \hline
-\texttt{kaggle\_genuine\_696} & \texttt{genuine} & 0.0044 & 0.0044 & \texttt{GENUINE} & \texttt{MONITOR} \\
+\texttt{hf\_dlg\_scam-dialogue\_all\_942} & \texttt{genuine} & 0.0002 & 0.0002 & \texttt{GENUINE} & \texttt{MONITOR} \\
 \hline
-\texttt{kaggle\_genuine\_191} & \texttt{genuine} & 0.0049 & 0.0049 & \texttt{GENUINE} & \texttt{MONITOR} \\
+\texttt{hf\_dlg\_scam-dialogue\_all\_975} & \texttt{genuine} & 0.0002 & 0.0002 & \texttt{GENUINE} & \texttt{MONITOR} \\
 \hline
 \end{tabular}
 \end{table}
 
 \section{Conclusion and Future Works}
 \label{sec:conclusion}
-This study presented \textbf{VishDetect-RAG}, an updated agentic AI and retrieval-augmented voice phishing detection framework combining a weighted DistilBERT and ALBERT ensemble, ChromaDB vector search (\texttt{all-MiniLM-L6-v2}), and LangGraph conditional orchestration. Evaluated on the 800-sample Kaggle dataset, DistilBERT and ALBERT achieved 100.00\% and 98.12\% held-out accuracy, respectively, while end-to-end tests confirmed accurate, policy-grounded call blocking without false positives on tested benign calls. Future work will benchmark \texttt{StreamingSTTAgent} across noisy telephony audio and varying Word Error Rates, apply ONNX INT8 quantization for mobile deployment, integrate acoustic deepfake screening, and evaluate LLM-backed XAI against adversarial multi-turn vishing scripts.
+This paper introduced VishDetect-RAG, which is an improved agentic AI and retrieval augmented approach to detecting voice phishing, including a weighted ensemble of Distil-BERT and ALBERT models, ChromaDB (all-MiniLM-L6-v2) as a vector search engine, and LangGraph for conditional orchestration. Using the 3,668 sample balanced multi-source dataset, the F1-scores of DistilBERT and ALBERT were 0.9863 and 0.9864 respectively, both achieving 98.64\% held-out accuracy, and end-to-end tests showed that accurate and policy-based call blocking was successfully performed on tested benign calls without any false positives. Future research will benchmark StreamingSTTAgent on noisiness and word error rates of telephony audio, ONNX INT8 quantization for mobile application, acoustic deepfake detection capabilities, and XAI using an LLM for adversarial vishing calls.
+
+\paragraph{Source Code:} The complete implementation and documentation are publicly available at \href{https://github.com/chanchalpatra1989/VishDetect-RAG}{VishDetect-RAG}.
 
 \begin{thebibliography}{25}
+
+\bibitem{patra2025phishing}
+Patra, C., Giri, D., Nandi, S., Das, A.K., Alenazi, M.J.F.: Phishing email detection using vector similarity search leveraging transformer-based word embedding. Computers and Electrical Engineering \textbf{124}, 110403 (2025)
 
 \bibitem{ampel2025vishgpt}
 Ampel, B.M., Samtani, S., Chen, H.: Automatically detecting voice phishing: A large audio model approach (2025)
@@ -210,6 +240,9 @@ Choi, K., Lee, J.L., Chun, Y.T.: Voice phishing fraud and its modus operandi. Se
 
 \bibitem{cimino2025towards}
 Cimino, G., Deufemia, V.: Towards enhanced human mitigation of vishing attacks: Leveraging large language models for real-time user guidance (2025)
+
+\bibitem{patra2026phishing}
+Patra, C., Giri, D., Nandi, S., Maitra, T.: Phishing Email Detection using Header Features Leveraging Large Language Models (LLMs)(2026).
 
 \bibitem{figueiredo2024feasibility}
 Figueiredo, J., Carvalho, A., Castro, D., Gon\c{c}alves, D., Santos, N.: On the feasibility of fully AI-automated vishing attacks. arXiv preprint arXiv:2409.13793 (2024)

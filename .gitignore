@@ -11,7 +11,7 @@ __pycache__/
 .pytest_cache/
 
 # Trained model weights & checkpoints (large binaries)
-models/
+
 *.safetensors
 *.bin
 *.pt
