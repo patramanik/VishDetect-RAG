@@ -19,12 +19,12 @@ __pycache__/
 *.zip
 
 # Local ChromaDB vector store & datasets
-data/chroma_db/
-dataset/
-*.sqlite3
+# data/chroma_db/
+# dataset/
+# *.sqlite3
 
 # Jupyter / Colab notebooks & checkpoints
-notebooks/
+# notebooks/
 .ipynb_checkpoints/
 
 # LaTeX build intermediates (keeps .tex and .pdf)
