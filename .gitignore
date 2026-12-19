@@ -1,0 +1,42 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Trained model weights & checkpoints (large binaries)
+models/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.zip
+
+# Local ChromaDB vector store & datasets
+data/chroma_db/
+dataset/
+*.sqlite3
+
+# Jupyter / Colab notebooks & checkpoints
+notebooks/
+.ipynb_checkpoints/
+
+# LaTeX build intermediates (keeps .tex and .pdf)
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Environment variables & OS files
+.env
+.DS_Store
+Thumbs.db
