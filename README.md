@@ -52,10 +52,6 @@ An agentic, Retrieval-Augmented Generation (RAG) Voice Phishing (Vishing) detect
 
 ```text
 d:\VishDetect\
-├── dataset/
-│   ├── combined_vishing.jsonl             # 3,668 balanced samples (1,834 vishing / 1,834 genuine)
-│   ├── train.jsonl                        # 2,934 training samples (80% stratified)
-│   └── test.jsonl                         # 734 held-out test samples (20% stratified)
 ├── data/
 │   ├── DATA_SOURCES.md                    # Dataset provenance & URLs
 │   └── kaggle_vishing.jsonl               # 800 Kaggle call transcripts (400 vishing / 400 genuine)
@@ -65,9 +61,6 @@ d:\VishDetect\
 │   ├── rag_and_vectordb.md                # ChromaDB collections, all-MiniLM-L6-v2 & zero-day loop
 │   ├── api_and_usage.md                   # Setup, LLM integration, STT & checkpoint usage
 │   └── evaluation_plan.md                 # Benchmarks, baselines, latency & adversarial testing
-├── notebooks/
-│   ├── VishDetect_Colab_Balanced_Training.ipynb  # Colab GPU training on dataset/train.jsonl & test.jsonl
-│   └── VishDetect_Colab_Training.ipynb           # Colab GPU training notebook
 ├── paper/
 │   ├── vishdetect_agentic_rag.tex         # Springer LNCS LaTeX research paper
 │   └── vishdetect_agentic_rag.pdf         # Compiled PDF
@@ -84,8 +77,11 @@ d:\VishDetect\
 │   │   └── reasoning_agent.py             # langchain-core RAG-grounded XAI analyst
 │   └── graph/orchestrator.py              # LangGraph StateGraph orchestrator
 ├── .gitignore
+├── LICENSE
 └── requirements.txt
 ```
+
+> **Note**: `.venv/`, `models/`, `data/chroma_db/`, `dataset/`, and `notebooks/` are excluded from Git via [`.gitignore`](.gitignore) and are created or stored locally.
 
 ---
 
